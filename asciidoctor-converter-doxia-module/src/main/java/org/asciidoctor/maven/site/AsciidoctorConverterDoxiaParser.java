@@ -4,13 +4,23 @@ import javax.inject.Inject;
 import java.io.File;
 import java.io.IOException;
 import java.io.Reader;
+import java.nio.charset.Charset;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.Optional;
 
 import org.apache.maven.doxia.parser.AbstractTextParser;
 import org.apache.maven.doxia.parser.ParseException;
 import org.apache.maven.doxia.parser.Parser;
+import org.apache.maven.doxia.parser.ParserContext;
 import org.apache.maven.doxia.sink.Sink;
+import org.apache.maven.doxia.siterenderer.sink.SiteRendererSink;
 import org.apache.maven.project.MavenProject;
 import org.asciidoctor.Asciidoctor;
+import org.asciidoctor.Attributes;
+import org.asciidoctor.Options;
+import org.asciidoctor.OptionsBuilder;
 import org.asciidoctor.maven.commons.StringUtils;
 import org.asciidoctor.maven.log.LogHandler;
 import org.asciidoctor.maven.log.LogRecordsProcessors;
@@ -57,20 +67,19 @@ public class AsciidoctorConverterDoxiaParser extends AbstractTextParser {
         this.siteConverter = siteConverter;
     }
 
+    // TODO we should be able to remove this
+    @Override
+    public void parse(Reader reader, Sink sink, String reference) throws ParseException {
+        System.out.println("Still required");
+    }
+
     /**
      * {@inheritDoc}
      */
     @Override
-    public void parse(Reader reader, Sink sink, String reference) throws ParseException {
-        String source;
-        try {
-            if ((source = IOUtil.toString(reader)) == null) {
-                source = "";
-            }
-        } catch (IOException ex) {
-            logger.error("Could not read AsciiDoc source: {}", ex.getLocalizedMessage());
-            return;
-        }
+    public void parse(ParserContext context, Reader reader, Sink sink) throws ParseException {
+        String reference = context.getReference();
+        Optional<Path> sourceFile = context.getSourceFile();
 
         final SiteConversionConfiguration conversionConfig = siteConfigParser.processAsciiDocConfig(mavenProject, ROLE_HINT);
         final Xpp3Dom asciidocConfig = conversionConfig.getAsciidocConfig();
@@ -90,7 +99,24 @@ public class AsciidoctorConverterDoxiaParser extends AbstractTextParser {
             final MemoryLogHandler memoryLogHandler = logHandlerFactory.create(asciidoctor, siteDirectory, logger);
 
             try {
-                final Result headerMetadata = siteConverter.process(asciidoctor, source, conversionConfig.getOptions());
+                final Options originalOptions = conversionConfig.getOptions();
+                OptionsBuilder builder = Options.builder();
+                for (Map.Entry<String, Object> entry : originalOptions.map().entrySet()) {
+                    builder.option(entry.getKey(), entry.getValue());
+                }
+                // don't do to_file, because we need to embbed it
+//                builder.option(Options.TO_DIR, context.getOutputDirectory().get().toAbsolutePath().toString());
+                builder.toFile(false);
+
+                Path path = context.getOutputDirectory().get();
+                String other = context.getOutputName().get();
+                String completePath = path.resolve(other).toAbsolutePath().getParent().toString();
+                builder.attributes(Attributes.builder()
+                        .attribute("imagesoutdir", completePath)
+                    .build());
+                Options copy = builder.build();
+
+                final Result headerMetadata = siteConverter.process(asciidoctor, sourceFile.get(), copy);
 
                 try {
                     // process log messages according to mojo configuration

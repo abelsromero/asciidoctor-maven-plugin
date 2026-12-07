@@ -1,6 +1,8 @@
 package org.asciidoctor.maven.site;
 
 import javax.inject.Singleton;
+import java.io.File;
+import java.nio.file.Path;
 import java.util.Map;
 
 import org.asciidoctor.Asciidoctor;
@@ -26,6 +28,18 @@ class SiteConverterDecorator {
 
         return new Result(headerMetadata, html);
     }
+
+    Result process(Asciidoctor asciidoctor, Path source, Options options) {
+        final File sourceFile = source.toFile();
+
+        final Document document = asciidoctor.loadFile(sourceFile, headerProcessingMetadata(options));
+        final HeaderMetadata headerMetadata = HeaderMetadata.from(document);
+
+        final String html = asciidoctor.convertFile(sourceFile, options);
+
+        return new Result(headerMetadata, html);
+    }
+
 
     private static Options headerProcessingMetadata(Options options) {
         Map<String, Object> optionsMap = options.map();
