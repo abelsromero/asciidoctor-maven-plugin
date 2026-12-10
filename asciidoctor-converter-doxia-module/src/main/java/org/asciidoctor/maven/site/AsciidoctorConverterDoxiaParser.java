@@ -100,6 +100,8 @@ public class AsciidoctorConverterDoxiaParser extends AbstractTextParser {
                 String completePath = context.getOutputFile().get().toAbsolutePath().getParent().toString();
                 builder.attributes(Attributes.builder()
                     .attribute("imagesoutdir", completePath)
+                    // fix .asciidoctor dir being create in the root of the project
+                    .attribute("diagram-cachedir", context.getOutputDirectory().get().resolve(".asciidoctor").toAbsolutePath().toString())
                     .build());
                 Options copy = builder.build();
 
