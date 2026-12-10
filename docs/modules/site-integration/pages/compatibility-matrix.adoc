@@ -18,4 +18,8 @@ Versions not listed below are not supported, please consider upgrading.
 |v3.20.x
 |Yes
 
+|v3.3.x
+|v3.23.x
+|Yes
+
 |===

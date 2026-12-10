@@ -2,10 +2,7 @@ package org.asciidoctor.maven.site;
 
 import javax.inject.Inject;
 import java.io.File;
-import java.io.IOException;
 import java.io.Reader;
-import java.nio.charset.Charset;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
@@ -15,7 +12,6 @@ import org.apache.maven.doxia.parser.ParseException;
 import org.apache.maven.doxia.parser.Parser;
 import org.apache.maven.doxia.parser.ParserContext;
 import org.apache.maven.doxia.sink.Sink;
-import org.apache.maven.doxia.siterenderer.sink.SiteRendererSink;
 import org.apache.maven.project.MavenProject;
 import org.asciidoctor.Asciidoctor;
 import org.asciidoctor.Attributes;
@@ -27,7 +23,6 @@ import org.asciidoctor.maven.log.LogRecordsProcessors;
 import org.asciidoctor.maven.log.MemoryLogHandler;
 import org.asciidoctor.maven.site.SiteConverterDecorator.Result;
 import org.codehaus.plexus.component.annotations.Component;
-import org.codehaus.plexus.util.IOUtil;
 import org.codehaus.plexus.util.xml.Xpp3Dom;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -67,12 +62,6 @@ public class AsciidoctorConverterDoxiaParser extends AbstractTextParser {
         this.siteConverter = siteConverter;
     }
 
-    // TODO we should be able to remove this
-    @Override
-    public void parse(Reader reader, Sink sink, String reference) throws ParseException {
-        System.out.println("Still required");
-    }
-
     /**
      * {@inheritDoc}
      */
@@ -104,15 +93,13 @@ public class AsciidoctorConverterDoxiaParser extends AbstractTextParser {
                 for (Map.Entry<String, Object> entry : originalOptions.map().entrySet()) {
                     builder.option(entry.getKey(), entry.getValue());
                 }
-                // don't do to_file, because we need to embbed it
+                // don't do to_file, because we need to embed it
 //                builder.option(Options.TO_DIR, context.getOutputDirectory().get().toAbsolutePath().toString());
                 builder.toFile(false);
 
-                Path path = context.getOutputDirectory().get();
-                String other = context.getOutputName().get();
-                String completePath = path.resolve(other).toAbsolutePath().getParent().toString();
+                String completePath = context.getOutputFile().get().toAbsolutePath().getParent().toString();
                 builder.attributes(Attributes.builder()
-                        .attribute("imagesoutdir", completePath)
+                    .attribute("imagesoutdir", completePath)
                     .build());
                 Options copy = builder.build();
 
