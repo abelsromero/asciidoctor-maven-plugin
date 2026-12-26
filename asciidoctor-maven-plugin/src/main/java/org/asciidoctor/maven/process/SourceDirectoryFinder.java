@@ -1,6 +1,7 @@
 package org.asciidoctor.maven.process;
 
 import java.io.File;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -22,12 +23,12 @@ public class SourceDirectoryFinder {
     };
 
     private final String initialCandidate;
-    private final File baseDir;
+    private final File projectDir;
     private final Consumer<File> notFoundAction;
 
-    public SourceDirectoryFinder(File initialCandidate, File baseDir, Consumer<File> notFoundAction) {
+    public SourceDirectoryFinder(File initialCandidate, File projectDir, Consumer<File> notFoundAction) {
         this.initialCandidate = initialCandidate.toString();
-        this.baseDir = baseDir;
+        this.projectDir = Objects.requireNonNull(projectDir, "projectDir must not be null");
         this.notFoundAction = notFoundAction;
     }
 
@@ -55,7 +56,7 @@ public class SourceDirectoryFinder {
     }
 
     private boolean matchesDefaultSourceDirectory(String path) {
-        return resolvePath(path).equals(new File(baseDir, DEFAULT_SOURCE_DIR));
+        return resolvePath(path).equals(new File(projectDir, DEFAULT_SOURCE_DIR));
     }
 
     private File resolvePath(String filePath) {
@@ -63,7 +64,7 @@ public class SourceDirectoryFinder {
         if (candidate.isAbsolute())
             return candidate;
         else
-            return new File(baseDir, filePath);
+            return new File(projectDir, filePath);
     }
 
 }

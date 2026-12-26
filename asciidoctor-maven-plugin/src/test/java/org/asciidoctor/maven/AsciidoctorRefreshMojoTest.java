@@ -21,8 +21,10 @@ import org.junit.jupiter.api.Test;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.asciidoctor.maven.io.TestFilesHelper.createFileWithContent;
 import static org.asciidoctor.maven.io.TestFilesHelper.newOutputTestDirectory;
+import static org.asciidoctor.maven.process.SourceDirectoryFinder.DEFAULT_SOURCE_DIR;
 import static org.asciidoctor.maven.test.TestUtils.newFakeRefreshMojo;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 
 class AsciidoctorRefreshMojoTest {
 
@@ -748,6 +750,63 @@ class AsciidoctorRefreshMojoTest {
 
         // then
         consoleHolder.awaitProcessingAllSources();
+
+        // cleanup
+        consoleHolder.input("exit");
+        consoleHolder.release();
+        awaitTermination(mojoThread);
+    }
+
+    @Test
+    void should_copy_resource_when_sources_are_in_src_asciidoc() throws IOException {
+        assertResourceIsCopiedFromFallbackDirectory("src/asciidoc", null);
+    }
+
+    @Test
+    void should_copy_resource_when_sources_are_in_src_main_asciidoc() throws IOException {
+        assertResourceIsCopiedFromFallbackDirectory("src/main/asciidoc", null);
+    }
+
+    @Test
+    void should_copy_resource_from_fallback_directory_when_baseDir_is_a_different_directory() throws IOException {
+        final File baseDir = newOutputTestDirectory(TEST_DIR);
+        baseDir.mkdirs();
+        assertResourceIsCopiedFromFallbackDirectory("src/asciidoc", baseDir);
+    }
+
+    private void assertResourceIsCopiedFromFallbackDirectory(String fallbackDirectory, File baseDir) throws IOException {
+        // given
+        final ConsoleHolder consoleHolder = ConsoleHolder.start();
+
+        final File projectDir = newOutputTestDirectory(TEST_DIR);
+        final File outputDir = newOutputTestDirectory(TEST_DIR);
+        final File srcDir = new File(projectDir, fallbackDirectory);
+
+        FileUtils.write(new File(srcDir, "sourceFile.asciidoc"),
+            "= Document Title\n\nThis is test, only a test.", UTF_8);
+        final File resourceFile = new File(srcDir, "sub-dir/fakeImage.jpg");
+        FileUtils.write(resourceFile, "Supposedly image content", UTF_8);
+
+        // when
+        Thread mojoThread = runMojoAsynchronously(mojo -> {
+            when(mojo.project.getBasedir()).thenReturn(projectDir);
+            mojo.backend = "html5";
+            mojo.sourceDirectory = new File(projectDir, DEFAULT_SOURCE_DIR);
+            mojo.outputDirectory = outputDir;
+            mojo.baseDir = baseDir;
+        });
+
+        // then
+        final File target = new File(outputDir, "sub-dir/fakeImage.jpg");
+        consoleHolder.awaitProcessingAllSources();
+        assertThat(target).hasContent("Supposedly image content");
+
+        // and when
+        FileUtils.write(resourceFile, "Supposedly image content UPDATED!", UTF_8);
+
+        // then
+        consoleHolder.awaitProcessingResource();
+        assertThat(target).hasContent("Supposedly image content UPDATED!");
 
         // cleanup
         consoleHolder.input("exit");

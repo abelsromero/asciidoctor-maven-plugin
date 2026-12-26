@@ -9,7 +9,9 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import lombok.SneakyThrows;
 import org.apache.maven.plugin.logging.Log;
+import org.apache.maven.project.MavenProject;
 import org.asciidoctor.maven.AsciidoctorRefreshMojo;
 import org.asciidoctor.maven.model.Resource;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,7 @@ import org.mockito.Mockito;
 import static org.asciidoctor.maven.io.TestFilesHelper.createFileWithContent;
 import static org.asciidoctor.maven.io.TestFilesHelper.newOutputTestDirectory;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.codehaus.plexus.util.ReflectionUtils.setVariableValueInObject;
 
 class ResourceCopyFileAlterationListenerAdaptorTest {
 
@@ -145,6 +148,50 @@ class ResourceCopyFileAlterationListenerAdaptorTest {
                 .doesNotExist();
     }
 
+    @Test
+    void should_copy_file_when_resource_directory_is_absolute() {
+        final File resourceDir = newOutputTestDirectory(TEST_DIR);
+
+        assertResourceIsCopiedToTargetPath(newOutputTestDirectory(TEST_DIR), resourceDir, resourceDir.getAbsolutePath());
+    }
+
+    @Test
+    void should_copy_file_when_resource_directory_is_relative_to_project_directory() {
+        final File projectDir = newOutputTestDirectory(TEST_DIR);
+
+        assertResourceIsCopiedToTargetPath(projectDir, new File(projectDir, "src/images"), "src/images");
+    }
+
+    private static void assertResourceIsCopiedToTargetPath(File projectDir, File resourceDir, String configuredDirectory) {
+        // given
+        final File srcDir = newOutputTestDirectory(TEST_DIR);
+        srcDir.mkdirs();
+        final File outputDir = newOutputTestDirectory(TEST_DIR);
+
+        final AsciidoctorRefreshMojo mojo = createRefreshMojo();
+        final Log logSpy = Mockito.spy(Log.class);
+        final ResourceCopyFileAlterationListenerAdaptor listenerAdaptor
+                = new ResourceCopyFileAlterationListenerAdaptor(mojo, EMPTY_RUNNABLE, logSpy);
+
+        final Resource resource = new Resource();
+        resource.setDirectory(configuredDirectory);
+        resource.setTargetPath("images");
+
+        mojo.setBackend("html5");
+        mojo.setProjectDirectory(projectDir);
+        mojo.setSourceDirectory(srcDir);
+        mojo.setOutputDirectory(outputDir);
+        mojo.setResources(Arrays.asList(resource));
+
+        // when
+        final File resourceFile = createFileWithContent(resourceDir, "file.jpg");
+        listenerAdaptor.processFile(resourceFile, "update");
+
+        // then
+        assertThat(new File(outputDir, "images/file.jpg"))
+                .hasSameTextualContentAs(resourceFile);
+    }
+
     // Removal of special files is done by FileAlterationObserver, not ResourceCopyFileAlterationListenerAdaptor
     @Test
     void should_copy_special_asciidoctor_files() {
@@ -187,7 +234,13 @@ class ResourceCopyFileAlterationListenerAdaptorTest {
         });
     }
 
+    @SneakyThrows
     private static AsciidoctorRefreshMojo createRefreshMojo() {
-        return new AsciidoctorRefreshMojo(null, null, null, null);
+        final MavenProject project = Mockito.mock(MavenProject.class);
+        Mockito.when(project.getBasedir()).thenReturn(new File("."));
+
+        final AsciidoctorRefreshMojo mojo = new AsciidoctorRefreshMojo(null, null, null, null);
+        setVariableValueInObject(mojo, "project", project);
+        return mojo;
     }
 }

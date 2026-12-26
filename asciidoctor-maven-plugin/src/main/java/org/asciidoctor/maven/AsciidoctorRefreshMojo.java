@@ -107,7 +107,7 @@ public class AsciidoctorRefreshMojo extends AsciidoctorMojo {
     protected void startPolling() throws MojoExecutionException {
 
         // TODO avoid duplication with AsciidoctorMojo
-        final Optional<File> sourceDirectoryCandidate = findSourceDirectory(sourceDirectory, project.getBasedir());
+        final Optional<File> sourceDirectoryCandidate = findSourceDirectory();
         if (!sourceDirectoryCandidate.isPresent()) {
             getLog().info("No sourceDirectory found. Skipping processing");
             return;
