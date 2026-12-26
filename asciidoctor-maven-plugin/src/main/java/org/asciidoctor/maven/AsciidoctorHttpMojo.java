@@ -28,6 +28,9 @@ public class AsciidoctorHttpMojo extends AsciidoctorRefreshMojo {
 
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {
+        if (doSkip()) {
+            return;
+        }
 
         final AsciidoctorHttpServer server = new AsciidoctorHttpServer(getLog(), port, outputDirectory, home);
 

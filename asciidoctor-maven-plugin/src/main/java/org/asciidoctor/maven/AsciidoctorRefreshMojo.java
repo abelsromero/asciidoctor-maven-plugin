@@ -52,6 +52,10 @@ public class AsciidoctorRefreshMojo extends AsciidoctorMojo {
 
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {
+        if (doSkip()) {
+            return;
+        }
+
         startPolling();
         doWork();
         doWait();

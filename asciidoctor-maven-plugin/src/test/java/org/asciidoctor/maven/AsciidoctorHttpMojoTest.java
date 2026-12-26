@@ -1,10 +1,12 @@
 package org.asciidoctor.maven;
 
 import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.net.HttpURLConnection;
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.URL;
 
@@ -13,6 +15,7 @@ import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
+import org.asciidoctor.maven.io.ConsoleHolder;
 import org.asciidoctor.maven.io.TestFilesHelper;
 import org.asciidoctor.maven.io.UserInputSimulator;
 import org.junit.jupiter.api.Test;
@@ -20,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.asciidoctor.maven.test.TestUtils.mockAsciidoctorHttpMojo;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 class AsciidoctorHttpMojoTest {
 
@@ -208,6 +212,42 @@ class AsciidoctorHttpMojoTest {
         // cleanup
         userInput.stop();
         awaitTermination(mojoThread);
+    }
+
+    @Test
+    void should_not_start_server_when_skip_is_set() throws IOException, MojoExecutionException, MojoFailureException {
+        // given
+        final ConsoleHolder consoleHolder = ConsoleHolder.start();
+        // without input, the goal fails instead of blocking if it waits for a command
+        System.setIn(new ByteArrayInputStream(new byte[0]));
+
+        final File srcDir = new File("target/test-classes/src/asciidoctor-http-skip");
+        final File outputDir = TestFilesHelper.newOutputTestDirectory("http-mojo");
+        final int httpPort = getAvailablePort();
+        FileUtils.write(new File(srcDir, "content.asciidoc"), "= Document Title\n\nSKIPPED", UTF_8);
+
+        final AsciidoctorHttpMojo mojo = mockAsciidoctorHttpMojo();
+        mojo.backend = "html5";
+        mojo.sourceDirectory = srcDir;
+        mojo.outputDirectory = outputDir;
+        mojo.port = httpPort;
+        mojo.home = "index";
+        mojo.skip = true;
+
+        // when
+        try {
+            mojo.execute();
+        } finally {
+            consoleHolder.release();
+        }
+
+        // then
+        assertThat(consoleHolder.getOutput())
+            .containsOnlyOnce("AsciiDoc processing is skipped.")
+            .doesNotContain("Type [exit|quit] to exit");
+        assertThat(outputDir).doesNotExist();
+        assertThatCode(() -> new ServerSocket(httpPort, 0, InetAddress.getLoopbackAddress()).close())
+            .doesNotThrowAnyException();
     }
 
     @SneakyThrows

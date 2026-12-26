@@ -1,5 +1,6 @@
 package org.asciidoctor.maven;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
@@ -65,6 +66,37 @@ class AsciidoctorRefreshMojoTest {
         consoleHolder.awaitProcessingAllSources();
         consoleHolder.release();
         awaitTermination(mojoThread);
+    }
+
+    @Test
+    void should_not_wait_for_commands_when_skip_is_set() throws MojoExecutionException, MojoFailureException {
+        // given
+        final ConsoleHolder consoleHolder = ConsoleHolder.start();
+        // without input, the goal fails instead of blocking if it waits for a command
+        System.setIn(new ByteArrayInputStream(new byte[0]));
+
+        final File srcDir = newOutputTestDirectory(TEST_DIR);
+        final File outputDir = newOutputTestDirectory(TEST_DIR);
+        createFileWithContent(srcDir, "sourceFile.adoc", "= Document Title\n\nThis is test, only a test.");
+
+        final AsciidoctorRefreshMojo mojo = newFakeRefreshMojo();
+        mojo.backend = "html5";
+        mojo.sourceDirectory = srcDir;
+        mojo.outputDirectory = outputDir;
+        mojo.skip = true;
+
+        // when
+        try {
+            mojo.execute();
+        } finally {
+            consoleHolder.release();
+        }
+
+        // then
+        assertThat(consoleHolder.getOutput())
+            .containsOnlyOnce("AsciiDoc processing is skipped.")
+            .doesNotContain("Type [exit|quit] to exit");
+        assertThat(outputDir).doesNotExist();
     }
 
     @Test

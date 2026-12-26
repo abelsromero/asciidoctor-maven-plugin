@@ -156,6 +156,13 @@ public class AsciidoctorMojo extends AbstractMojo {
         processAllSources(resourcesProcessor);
     }
 
+    protected boolean doSkip() {
+        if (skip) {
+            getLog().info("AsciiDoc processing is skipped.");
+        }
+        return skip;
+    }
+
     /**
      * Converts all found AsciiDoc sources according to mojo rules.
      *
@@ -174,8 +181,7 @@ public class AsciidoctorMojo extends AbstractMojo {
      * @throws MojoExecutionException If requirements are not met
      */
     public void processSources(List<File> sourceFiles, ResourcesProcessor resourcesProcessor) throws MojoExecutionException {
-        if (skip) {
-            getLog().info("AsciiDoc processing is skipped.");
+        if (doSkip()) {
             return;
         }
 
