@@ -23,17 +23,18 @@ class ResourcesResolverTest {
         assertThat(resolved).hasSize(1);
         assertThat(resolved.get(0).getDirectory()).isEqualTo(SOURCE_DIR.getAbsolutePath());
         assertThat(resolved.get(0).getIncludes()).isEmpty();
-        assertThat(resolved.get(0).getExcludes()).contains("index.special", "**/*.adoc", "**/docinfo.html", "**/_*");
+        assertThat(resolved.get(0).getExcludes()).contains("index.special");
+        assertHasDefaultExcludes(resolved.get(0));
     }
 
     @Test
     void should_return_copies_of_configured_resources() {
         Resource resource = new ResourceBuilder()
-                .directory("images")
-                .targetPath("target")
-                .includes("**/*.jpg")
-                .excludes("**/*.png")
-                .build();
+            .directory("images")
+            .targetPath("target")
+            .includes("**/*.jpg")
+            .excludes("**/*.png")
+            .build();
 
         List<Resource> resolved = new ResourcesResolver(null, List.of("ext1")).resolve(List.of(resource), SOURCE_DIR);
 
@@ -43,18 +44,35 @@ class ResourcesResolverTest {
         assertThat(copy.getDirectory()).isEqualTo("images");
         assertThat(copy.getTargetPath()).isEqualTo("target");
         assertThat(copy.getIncludes()).containsExactly("**/*.jpg");
-        assertThat(copy.getExcludes()).contains("**/*.png", "**/*.ext1", "**/*.adoc");
+        assertThat(copy.getExcludes()).contains("**/*.png", "**/*.ext1");
+        assertHasDefaultExcludes(copy);
         assertThat(resource.getExcludes()).containsExactly("**/*.png");
     }
 
     @Test
     void should_not_exclude_default_patterns_that_are_included() {
-        Resource resource = new ResourceBuilder().directory("docs").includes("**/*.adoc").build();
+        Resource resource = new ResourceBuilder()
+            .directory("docs")
+            .includes("**/*.adoc")
+            .build();
 
         Resource copy = new ResourcesResolver(null, List.of()).copyWithDefaultExcludes(resource);
 
         assertThat(copy.getExcludes())
-                .doesNotContain("**/*.adoc")
-                .contains("**/*.asciidoc");
+            .doesNotContain("**/*.adoc")
+            .contains("**/*.asciidoc");
+    }
+
+    private static void assertHasDefaultExcludes(Resource resource) {
+        assertThat(resource.getExcludes()).contains(
+            // internal files and folders
+            "**/_*.*", "**/_*", "**/.*", "**/_*/**/*.*",
+            // docinfo files
+            "**/docinfo.html", "**/docinfo-header.html", "**/docinfo-footer.html",
+            "**/*-docinfo.html", "**/*-docinfo-header.html", "**/*-docinfo-footer.html",
+            "**/docinfo.xml", "**/docinfo-header.xml", "**/docinfo-footer.xml",
+            "**/*-docinfo.xml", "**/*-docinfo-header.xml", "**/*-docinfo-footer.xml",
+            // AsciiDoc documents
+            "**/*.adoc", "**/*.ad", "**/*.asc", "**/*.asciidoc");
     }
 }
