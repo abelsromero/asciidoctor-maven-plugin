@@ -26,7 +26,7 @@ public class CopyResourcesProcessorTest {
     @TempDir
     File outputDir;
 
-    CopyResourcesProcessor resourceProcessor = new CopyResourcesProcessor();
+    final CopyResourcesProcessor resourceProcessor = new CopyResourcesProcessor();
 
 
     @Test
@@ -78,6 +78,20 @@ public class CopyResourcesProcessorTest {
 
         assertThat(sourceDir.listFiles()).hasSize(IGNORED_FILE_NAMES.length);
         assertThat(outputDir.listFiles()).hasSize(0);
+    }
+
+    @Test
+    void should_ignore_internal_files_and_folders() {
+        createFileWithContent(sourceDir, "_internal.jpg");
+        createFileWithContent(sourceDir, "_internal");
+        createFileWithContent(sourceDir, ".hidden");
+        createFileWithContent(new File(sourceDir, "_folder"), "image.jpg");
+        createFileWithContent(new File(sourceDir, "_folder/sub"), "image.jpg");
+        createFileWithContent(sourceDir, "image.jpg");
+
+        resourceProcessor.process(sourceDir, outputDir, createMojo());
+
+        assertThat(outputDir.list()).containsExactly("image.jpg");
     }
 
     @Test
