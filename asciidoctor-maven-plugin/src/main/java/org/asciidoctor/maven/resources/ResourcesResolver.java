@@ -56,18 +56,34 @@ public class ResourcesResolver {
         this.sourceDocumentExtensions = sourceDocumentExtensions;
     }
 
+    /**
+     * Provides the resources to copy to the output directory.
+     * If no resources are configured, everything in the source directory is copied.
+     * AsciiDoc documents, docinfo files, and internal files and folders are excluded by default.
+     *
+     * @param configuredResources Resources set by the user, can be null or empty.
+     * @param sourceDirectory     Directory to use when no resources are configured.
+     * @return Resources to copy.
+     */
     public List<Resource> resolve(List<Resource> configuredResources, File sourceDirectory) {
         final List<Resource> resources = configuredResources == null || configuredResources.isEmpty()
             ? List.of(sourceDirectoryResource(sourceDirectory))
             : configuredResources;
 
         return resources.stream()
-            .map(this::withDefaultExcludes)
+            .map(this::copyWithDefaultExcludes)
             .collect(Collectors.toList());
     }
 
-    // Returns a copy, the original resource does not change
-    public Resource withDefaultExcludes(Resource resource) {
+    /**
+     * Provides a copy of a resource that also excludes the files that must not be in the output directory:
+     * AsciiDoc documents, docinfo files, and internal files and folders.
+     * To copy some of these files, set the default exclude pattern as an include, for example <code>**&#47;*.adoc</code>.
+     *
+     * @param resource Resource set by the user.
+     * @return Copy of the resource with the default excludes.
+     */
+    public Resource copyWithDefaultExcludes(Resource resource) {
         final List<String> excludes = new ArrayList<>(resource.getExcludes());
         sourceDocumentExtensions.forEach(extension -> excludes.add("**/*." + extension));
         // in case someone wants to include some of the default excluded files (e.g. AsciiDoc sources)

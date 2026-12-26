@@ -51,7 +51,7 @@ class ResourcesResolverTest {
     void should_not_exclude_default_patterns_that_are_included() {
         Resource resource = new ResourceBuilder().directory("docs").includes("**/*.adoc").build();
 
-        Resource copy = new ResourcesResolver(null, List.of()).withDefaultExcludes(resource);
+        Resource copy = new ResourcesResolver(null, List.of()).copyWithDefaultExcludes(resource);
 
         assertThat(copy.getExcludes())
                 .doesNotContain("**/*.adoc")

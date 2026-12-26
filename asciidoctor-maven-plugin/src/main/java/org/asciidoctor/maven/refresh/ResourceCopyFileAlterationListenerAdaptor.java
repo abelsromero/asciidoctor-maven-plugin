@@ -47,7 +47,7 @@ public class ResourceCopyFileAlterationListenerAdaptor extends AbstractFileAlter
                             scanner.setIncludes(new String[]{"**/**"});
                         else
                             scanner.setIncludes(matchingResource.getIncludes().toArray(new String[]{}));
-                        scanner.setExcludes(resourcesResolver.withDefaultExcludes(matchingResource).getExcludes().toArray(new String[]{}));
+                        scanner.setExcludes(resourcesResolver.copyWithDefaultExcludes(matchingResource).getExcludes().toArray(new String[]{}));
                         scanner.scan();
                         if (containsFile(scanner.getIncludedFiles(), basedir, file)) {
                             final File destDir = isBlank(matchingResource.getTargetPath())
