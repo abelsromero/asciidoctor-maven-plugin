@@ -26,3 +26,7 @@ Thank you for opening a pull request and contributing to asciidoctor-maven-plugi
 - [ ] No
 
 *Finally, please add a corresponding entry to CHANGELOG.adoc*
+<!--
+Each entry must end with an ID: the linked issue, or the ID of this pull request if there is no issue.
+For example: `* Fix copy of changed resources in the auto-refresh goal (#1207)`
+-->
