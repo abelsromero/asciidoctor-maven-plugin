@@ -111,8 +111,9 @@ public class ResourceCopyFileAlterationListenerAdaptor extends AbstractFileAlter
     }
 
     private File resourceDirectory(Resource resource) {
-        File projectDirectory = this.getMojo().getProjectDirectory();
-        return new File(projectDirectory, resource.getDirectory().replaceAll("\\\\", "/"));
+        final String directory = resource.getDirectory().replaceAll("\\\\", "/");
+        final File candidate = new File(directory);
+        return candidate.isAbsolute() ? candidate : new File(getMojo().getProjectDirectory(), directory);
     }
 
     private boolean containsRecursiveIncludes(Resource resource) {
