@@ -2,6 +2,7 @@ package org.asciidoctor.maven.process;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.asciidoctor.maven.io.TestFilesHelper.createFileWithContent;
-import static org.asciidoctor.maven.process.CopyResourcesProcessor.IGNORED_FILE_NAMES;
+import static org.asciidoctor.maven.resources.ResourcesResolver.IGNORED_FILE_NAMES;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class CopyResourcesProcessorTest {
@@ -381,6 +382,67 @@ public class CopyResourcesProcessorTest {
             resourceProcessor.process(sourceDir, outputDir, configuration);
 
             assertThat(outputDir.list()).hasSize(0);
+        }
+    }
+
+    @Nested
+    class WhenProcessingMultipleTimes {
+
+        @Test
+        void should_not_modify_configured_resources() {
+            Resource resource = new ResourceBuilder()
+                    .directory(sourceDir.getAbsolutePath())
+                    .targetPath("target")
+                    .includes("**/*.txt", "**/*.ext1")
+                    .excludes("**/*.img")
+                    .build();
+            List<Resource> resources = new ArrayList<>(List.of(resource));
+            AsciidoctorMojo configuration = createMojo();
+            configuration.setSourceDocumentExtensions(List.of("ext1"));
+            configuration.setResources(resources);
+            createFileWithContent(sourceDir, "file.txt");
+            createFileWithContent(sourceDir, "file.ext1");
+
+            resourceProcessor.process(sourceDir, outputDir, configuration);
+            resourceProcessor.process(sourceDir, outputDir, configuration);
+
+            assertThat(configuration.getResources()).isSameAs(resources);
+            assertThat(resources).containsExactly(resource);
+            assertThat(resource.getDirectory()).isEqualTo(sourceDir.getAbsolutePath());
+            assertThat(resource.getTargetPath()).isEqualTo("target");
+            assertThat(resource.getIncludes()).containsExactly("**/*.txt", "**/*.ext1");
+            assertThat(resource.getExcludes()).containsExactly("**/*.img");
+            assertThat(new File(outputDir, "target").list()).containsExactly("file.txt");
+        }
+
+        @Test
+        void should_not_modify_empty_resources() {
+            List<Resource> resources = new ArrayList<>();
+            AsciidoctorMojo configuration = createMojo();
+            configuration.setResources(resources);
+            createFileWithContent(sourceDir, "image.jpg");
+
+            resourceProcessor.process(sourceDir, outputDir, configuration);
+            resourceProcessor.process(sourceDir, outputDir, configuration);
+
+            assertThat(configuration.getResources()).isSameAs(resources);
+            assertThat(resources).isEmpty();
+            assertThat(outputDir.list()).containsExactly("image.jpg");
+        }
+
+        @Test
+        void should_support_immutable_lists() {
+            Resource resource = new Resource();
+            resource.setDirectory(sourceDir.getAbsolutePath());
+            resource.setIncludes(List.of("**/*.txt"));
+            resource.setExcludes(List.of("**/*.img"));
+            AsciidoctorMojo configuration = createMojo();
+            configuration.setResources(List.of(resource));
+            createFileWithContent(sourceDir, "file.txt");
+
+            resourceProcessor.process(sourceDir, outputDir, configuration);
+
+            assertThat(outputDir.list()).containsExactly("file.txt");
         }
     }
 
