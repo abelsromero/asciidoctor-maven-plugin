@@ -26,7 +26,7 @@ For a detailed view of what has changed, refer to the {uri-repo}/commits/main[co
 
 === Bug Fixes
 
-  * Fix copy of changed resources in the `auto-refresh` goal when the sources are in a fallback directory (#1207)
+  * Fix copy of changed resources in the `auto-refresh` goal when the sources are in `src/asciidoc` or `src/main/asciidoc` (#1207)
   * Fix copy of changed resources in the `auto-refresh` goal when the resource directory is an absolute path (#1207)
 
 === Build / Infrastructure
