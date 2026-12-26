@@ -183,7 +183,7 @@ public class AsciidoctorMojo extends AbstractMojo {
             throw new MojoExecutionException("Required parameter 'asciidoctor.sourceDirectory' not set.");
         }
 
-        Optional<File> sourceDirectoryCandidate = findSourceDirectory(sourceDirectory, project.getBasedir());
+        Optional<File> sourceDirectoryCandidate = findSourceDirectory();
         if (!sourceDirectoryCandidate.isPresent()) {
             getLog().info("No sourceDirectory found. Skipping processing");
             return;
@@ -276,8 +276,8 @@ public class AsciidoctorMojo extends AbstractMojo {
         }
     }
 
-    public Optional<File> findSourceDirectory(File initialSourceDirectory, File baseDir) {
-        Optional<File> sourceDirCandidate = new SourceDirectoryFinder(initialSourceDirectory, baseDir,
+    public Optional<File> findSourceDirectory() {
+        Optional<File> sourceDirCandidate = new SourceDirectoryFinder(sourceDirectory, project.getBasedir(),
             candidate -> {
                 String candidateName = candidate.toString();
                 if (isRelativePath(candidateName)) candidateName = candidateName.substring(2);

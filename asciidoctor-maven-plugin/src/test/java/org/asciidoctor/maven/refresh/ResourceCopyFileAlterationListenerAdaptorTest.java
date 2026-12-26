@@ -9,7 +9,9 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import lombok.SneakyThrows;
 import org.apache.maven.plugin.logging.Log;
+import org.apache.maven.project.MavenProject;
 import org.asciidoctor.maven.AsciidoctorRefreshMojo;
 import org.asciidoctor.maven.model.Resource;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,7 @@ import org.mockito.Mockito;
 import static org.asciidoctor.maven.io.TestFilesHelper.createFileWithContent;
 import static org.asciidoctor.maven.io.TestFilesHelper.newOutputTestDirectory;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.codehaus.plexus.util.ReflectionUtils.setVariableValueInObject;
 
 class ResourceCopyFileAlterationListenerAdaptorTest {
 
@@ -187,7 +190,13 @@ class ResourceCopyFileAlterationListenerAdaptorTest {
         });
     }
 
+    @SneakyThrows
     private static AsciidoctorRefreshMojo createRefreshMojo() {
-        return new AsciidoctorRefreshMojo(null, null, null, null);
+        final MavenProject project = Mockito.mock(MavenProject.class);
+        Mockito.when(project.getBasedir()).thenReturn(new File("."));
+
+        final AsciidoctorRefreshMojo mojo = new AsciidoctorRefreshMojo(null, null, null, null);
+        setVariableValueInObject(mojo, "project", project);
+        return mojo;
     }
 }

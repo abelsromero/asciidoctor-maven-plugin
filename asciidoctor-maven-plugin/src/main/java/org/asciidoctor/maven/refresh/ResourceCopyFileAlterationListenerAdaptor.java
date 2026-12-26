@@ -26,7 +26,7 @@ public class ResourceCopyFileAlterationListenerAdaptor extends AbstractFileAlter
         long timeInMillis = TimeCounter.timed(() -> {
             try {
                 AsciidoctorRefreshMojo mojo = getMojo();
-                final File sourceDirectory = mojo.findSourceDirectory(mojo.getSourceDirectory(), mojo.getBaseDir()).get();
+                final File sourceDirectory = mojo.findSourceDirectory().get();
                 final File outputDirectory = mojo.getOutputDirectory();
 
                 final List<Resource> matchingResources = findMatchingResources(mojo.getResources(), file);
