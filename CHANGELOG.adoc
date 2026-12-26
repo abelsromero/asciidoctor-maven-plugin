@@ -20,10 +20,6 @@ For a detailed view of what has changed, refer to the {uri-repo}/commits/main[co
   * Replace Netty with the JDK built-in HTTP server in the `http` goal, and remove the `netty-codec-http` dependency (#1161)
   * Accept only local connections in the `http` goal (#1161)
 
-=== Bug Fixes
-
-  * Do not modify the configured `resources` when resources are copied
-
 === Improvements
 
   * Load the `live.js` script with HTTPS in the `http` goal (#1161)
@@ -32,6 +28,7 @@ For a detailed view of what has changed, refer to the {uri-repo}/commits/main[co
 
   * Fix incorrect use of the Asciidoctor `baseDir` option, in place of the project directory, when the `auto-refresh` goal copies changed resources (#1207)
   * Fix copy of changed resources in the `auto-refresh` goal when the resource directory is an absolute path (#1207)
+  * Do not modify the configured `resources` when resources are copied (#1211)
 
 === Build / Infrastructure
 
