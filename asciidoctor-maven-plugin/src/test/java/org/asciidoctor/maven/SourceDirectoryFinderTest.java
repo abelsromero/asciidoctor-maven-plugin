@@ -11,6 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.asciidoctor.maven.process.SourceDirectoryFinder.ORDERED_CANDIDATE_PATHS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SourceDirectoryFinderTest {
 
@@ -171,4 +172,10 @@ class SourceDirectoryFinderTest {
         assertThat(counter).hasValue(3);
     }
 
+    @Test
+    void should_fail_when_project_directory_is_null() {
+        assertThatThrownBy(() -> new SourceDirectoryFinder(MOJO_DEFAULT_SOURCE_DIR, null, EMPTY_CONSUMER))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("projectDir must not be null");
+    }
 }
