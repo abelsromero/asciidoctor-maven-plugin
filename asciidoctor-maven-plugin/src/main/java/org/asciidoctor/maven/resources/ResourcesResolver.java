@@ -12,6 +12,9 @@ import static org.asciidoctor.maven.commons.StringUtils.isNotBlank;
 
 /**
  * Resolves the resources to copy from the configured ones, without changes to the configuration.
+ *
+ * @author abelsromero
+ * @since 4.0.0
  */
 public class ResourcesResolver {
 
